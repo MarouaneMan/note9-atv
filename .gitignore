@@ -1,0 +1,7 @@
+# local build outputs / firmware never belong here
+*.zip
+*.img
+*.img.lz4
+*.tar.md5
+stock/
+out/

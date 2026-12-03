@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<display-settings>
+    <config identifier="0" />
+    <!-- TV box: 1080x1920 at 320 dpi on the built-in display -->
+    <display name="local:0" forcedWidth="1080" forcedHeight="1920" forcedDensity="320" />
+</display-settings>

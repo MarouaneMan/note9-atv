@@ -1,0 +1,28 @@
+diff --git a/lineage_crownlte.mk b/lineage_crownlte.mk
+index 1e95b47..cf8f3f6 100644
+--- a/lineage_crownlte.mk
++++ b/lineage_crownlte.mk
+@@ -15,7 +15,7 @@
+ #
+ 
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
+-$(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
++$(call inherit-product, device/google/atv/products/atv_base.mk)
+ $(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
+ 
+ # Product API level
+@@ -28,8 +28,13 @@ $(call inherit-product, device/samsung/crownlte/device.mk)
+ TARGET_SCREEN_HEIGHT := 2960
+ TARGET_SCREEN_WIDTH := 1440
+ 
++# TV box: don't let LineageOS ATV force ro.config.size_override 1920,1080 (portrait panel →
++# letterboxed). Our /vendor/etc/display_settings.xml (1080x1920 @320) applies instead;
++# landscape comes from the rotation lock (user_rotation 1).
++TARGET_ATV_FORCE_1080_SCALING := false
++
+ ## Inherit some common Lineage stuff
+-$(call inherit-product, vendor/lineage/config/common_full_phone.mk)
++$(call inherit-product, vendor/lineage/config/common_full_tv.mk)
+ 
+ ## Device identifier, this must come after all inclusions
+ PRODUCT_NAME := lineage_crownlte

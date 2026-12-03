@@ -1,0 +1,17 @@
+# Samsung Smart Control 2016, fed through remote_keyd (uinput)
+key 116   POWER
+key 582   VOICE_ASSIST
+key 141   SETTINGS
+key 139   MENU
+key 103   DPAD_UP
+key 108   DPAD_DOWN
+key 105   DPAD_LEFT
+key 106   DPAD_RIGHT
+key 353   DPAD_CENTER
+key 158   BACK
+key 172   HOME
+key 164   MEDIA_PLAY_PAUSE
+key 115   VOLUME_UP
+key 114   VOLUME_DOWN
+key 402   CHANNEL_UP
+key 403   CHANNEL_DOWN

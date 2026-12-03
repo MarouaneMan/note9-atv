@@ -1,0 +1,23 @@
+# panel_offd: keep the internal panel off (fb0 blank) while DP/HDMI is connected
+type panel_offd, domain;
+type panel_offd_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(panel_offd)
+
+type sysfs_panel_blank, sysfs_type, fs_type;
+type sysfs_extcon_state, sysfs_type, fs_type;
+
+# /sys/class/{extcon,graphics} directories and their symlinks
+# (/sys/class/extcon itself is labelled sysfs_extcon by the device file_contexts)
+allow panel_offd sysfs:dir r_dir_perms;
+allow panel_offd sysfs:lnk_file read;
+allow panel_offd sysfs_extcon:dir r_dir_perms;
+allow panel_offd sysfs_extcon:lnk_file read;
+allow panel_offd sysfs_panel_blank:file rw_file_perms;
+# find the DP extcon (reads every extcon's state) and follow it
+allow panel_offd sysfs_extcon_state:file r_file_perms;
+get_prop(panel_offd, debug_prop)
+# kernel uevents for DP plug/unplug
+allow panel_offd self:netlink_kobject_uevent_socket create_socket_perms_no_ioctl;
+# DP sink power (monitor standby at sleep): /sys/class/dp_sec/dp_test
+type sysfs_dp_test, sysfs_type, fs_type;
+allow panel_offd sysfs_dp_test:file w_file_perms;

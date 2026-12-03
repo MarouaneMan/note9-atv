@@ -1,0 +1,105 @@
+diff --git a/packages/SystemUI/res/values-television/dimens.xml b/packages/SystemUI/res/values-television/dimens.xml
+index 7845ac49..d93d7fb2 100644
+--- a/packages/SystemUI/res/values-television/dimens.xml
++++ b/packages/SystemUI/res/values-television/dimens.xml
+@@ -60,4 +60,6 @@
+     <dimen name="unblock_hw_sensor_icon_width">@dimen/bottom_sheet_icon_size</dimen>
+     <dimen name="unblock_hw_sensor_icon_height">@dimen/bottom_sheet_icon_size</dimen>
+ 
++    <!-- Default for portrait TV (only values-land-television had it) -->
++    <dimen name="tv_volume_icons_size">20dp</dimen>
+ </resources>
+diff --git a/services/core/java/com/android/server/WiredAccessoryManager.java b/services/core/java/com/android/server/WiredAccessoryManager.java
+index c94fc4f8..e1c61120 100644
+--- a/services/core/java/com/android/server/WiredAccessoryManager.java
++++ b/services/core/java/com/android/server/WiredAccessoryManager.java
+@@ -30,6 +30,7 @@ import android.os.Looper;
+ import android.os.Message;
+ import android.os.PowerManager;
+ import android.os.PowerManager.WakeLock;
++import android.os.SystemProperties;
+ import android.os.UEventObserver;
+ import android.util.Log;
+ import android.util.Pair;
+@@ -84,6 +85,11 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+     };
+ 
+     private static final String NAME_HDMI = "hdmi";
++    // Samsung Exynos DP audio switch (sound/soc/samsung/dp_dma.c): its state is the sink's
++    // EDID audio capabilities, 0 or -1 when there is no sink. Its audio device address
++    // (e.g. "card=0;device=15" for the USB audio HAL) is given by the device.
++    private static final String NAME_SEC_HDMI_AUDIO = "ch_hdmi_audio";
++    private static final String PROP_SEC_HDMI_AUDIO_ADDRESS = "ro.config.hdmi_audio_address";
+     private static final String INTF_DP = "DP";
+     private static final String INTF_HDMI = "HDMI";
+     private static final int MSG_NEW_DEVICE_STATE = 1;
+@@ -409,8 +415,11 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+                         FileReader file = new FileReader(switchStatePath);
+                         int len = file.read(buffer, 0, 1024);
+                         file.close();
+-                        curState = Integer.parseInt(
+-                                (new String(buffer, 0, len).replaceAll("\\D+","")).trim());
++                        String raw = new String(buffer, 0, len).trim();
++                        // ch_hdmi_audio is -1 after a disconnect: keep the sign for it.
++                        curState = NAME_SEC_HDMI_AUDIO.equals(uei.getDevName())
++                                ? Integer.parseInt(raw)
++                                : Integer.parseInt(raw.replaceAll("\\D+", ""));
+ 
+                         if (curState > 0) {
+                             int index = switchStatePath.lastIndexOf(".");
+@@ -486,6 +495,18 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+                 }
+             }
+ 
++            // Monitor Samsung Exynos DP audio, only if the device says where its audio goes.
++            String secHdmiAddress = SystemProperties.get(PROP_SEC_HDMI_AUDIO_ADDRESS, "");
++            if (!secHdmiAddress.isEmpty()) {
++                uei = new UEventInfo(NAME_SEC_HDMI_AUDIO, BIT_HDMI_AUDIO, 0, 0);
++                if (uei.checkSwitchExists()) {
++                    uei.setDevAddress(secHdmiAddress);
++                    retVal.add(uei);
++                } else {
++                    Slog.w(TAG, "No " + NAME_SEC_HDMI_AUDIO + " switch");
++                }
++            }
++
+             for (String conn : DP_AUDIO_CONNS) {
+                 // Monitor DisplayPort
+                 if (LOG) {
+@@ -581,13 +602,19 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+             for (int i = 0; i < mUEventInfo.size(); ++i) {
+                 UEventInfo uei = mUEventInfo.get(i);
+                 if (devPath.equals(uei.getDevPath())) {
+-                    if (state == 1 && mDpCount > 0) {
+-                        uei.setStreamIndex(mDpCount);
+-                    }
++                    if (NAME_SEC_HDMI_AUDIO.equals(uei.getDevName())) {
++                        // Audio capabilities bitmask -> connected / not connected.
++                        // Fixed address: skip the "controller=;stream=" rewriting below.
++                        state = state > 0 ? 1 : 0;
++                    } else {
++                        if (state == 1 && mDpCount > 0) {
++                            uei.setStreamIndex(mDpCount);
++                        }
+ 
+-                    if (state == 1) {
+-                        int newControllerIdx = (mDetectedIntf.equals(INTF_DP)) ? 0 : 1;
+-                        uei.setCableIndex(newControllerIdx);
++                        if (state == 1) {
++                            int newControllerIdx = (mDetectedIntf.equals(INTF_DP)) ? 0 : 1;
++                            uei.setCableIndex(newControllerIdx);
++                        }
+                     }
+                     updateLocked(name, uei.getDevAddress(),
+                             uei.computeNewHeadsetState(mHeadsetState, state));
+@@ -730,6 +757,10 @@ final class WiredAccessoryManager implements WiredAccessoryCallbacks {
+                 return mDevName;
+             }
+ 
++            public void setDevAddress(String address) {
++                mDevAddress = address;
++            }
++
+             public String getDevAddress() {
+                 return mDevAddress;
+             }

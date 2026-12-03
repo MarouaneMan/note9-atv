@@ -1,0 +1,13 @@
+# remote_keyd: Smart Control 2016 REL_MISC -> uinput keys
+type remote_keyd, domain;
+type remote_keyd_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(remote_keyd)
+
+allow remote_keyd input_device:dir r_dir_perms;
+allow remote_keyd input_device:chr_file r_file_perms;
+allow remote_keyd uhid_device:chr_file rw_file_perms;
+
+# Raw HID reports of the remote (/dev/hidrawN): the key-up report (code 0) only exists there
+type remote_hidraw_device, dev_type;
+allow remote_keyd device:dir r_dir_perms;
+allow remote_keyd remote_hidraw_device:chr_file r_file_perms;

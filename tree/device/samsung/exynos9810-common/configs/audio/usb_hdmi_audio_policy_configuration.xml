@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    TV box: the stock USB audio module (audio.usb.default) plus HDMI out.
+
+    The Samsung kernel exposes DisplayPort/HDMI audio as ALSA card 0 device 15
+    ("DP Audio"). The LineageOS primary HAL has no path to it, but the generic USB
+    HAL opens any ALSA device given as "card=X;device=Y" in the port address, so
+    HDMI is declared here as a device of the "usb" module.
+    It is not attached: WiredAccessoryManager connects/disconnects it from the
+    kernel switch "ch_hdmi_audio", with the address from ro.config.hdmi_audio_address
+    (system.prop), which must match the devicePort address below. A replug thus
+    closes and reopens the stream (an always-attached stream froze after a replug).
+    The audio policy engine prefers AUX_DIGITAL (HDMI) over the speaker for media
+    (not for sonification), so media goes to the TV while it is connected.
+    Tested by hand 2 Dec 2026: tinyplay -D 0 -d 15 plays on the TV.
+-->
+<module name="usb" halVersion="2.0">
+    <mixPorts>
+        <mixPort name="usb_accessory output" role="source">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="44100" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+        <mixPort name="usb_device output" role="source"/>
+        <mixPort name="usb_device input" role="sink"/>
+        <mixPort name="hdmi output" role="source">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="48000" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </mixPort>
+    </mixPorts>
+
+    <devicePorts>
+        <devicePort tagName="USB Host Out" type="AUDIO_DEVICE_OUT_USB_ACCESSORY" role="sink">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="44100" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </devicePort>
+        <devicePort tagName="USB DGTL Dock Out" type="AUDIO_DEVICE_OUT_DGTL_DOCK_HEADSET" role="sink"/>
+        <devicePort tagName="USB Device Out" type="AUDIO_DEVICE_OUT_USB_DEVICE" role="sink"/>
+        <devicePort tagName="USB Headset Out" type="AUDIO_DEVICE_OUT_USB_HEADSET" role="sink"/>
+        <devicePort tagName="USB Device In" type="AUDIO_DEVICE_IN_USB_DEVICE" role="source"/>
+        <devicePort tagName="USB Headset In" type="AUDIO_DEVICE_IN_USB_HEADSET" role="source"/>
+        <devicePort tagName="HDMI Out" type="AUDIO_DEVICE_OUT_HDMI" role="sink"
+                    address="card=0;device=15">
+            <profile name="" format="AUDIO_FORMAT_PCM_16_BIT"
+                     samplingRates="48000" channelMasks="AUDIO_CHANNEL_OUT_STEREO"/>
+        </devicePort>
+    </devicePorts>
+
+    <routes>
+        <route type="mix" sink="USB Host Out"
+               sources="usb_accessory output"/>
+        <route type="mix" sink="USB DGTL Dock Out"
+               sources="usb_device output"/>
+        <route type="mix" sink="USB Device Out"
+               sources="usb_device output"/>
+        <route type="mix" sink="USB Headset Out"
+               sources="usb_device output"/>
+        <route type="mix" sink="usb_device input"
+               sources="USB Device In,USB Headset In"/>
+        <route type="mix" sink="HDMI Out"
+               sources="hdmi output"/>
+    </routes>
+</module>

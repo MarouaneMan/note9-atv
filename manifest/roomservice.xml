@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <project path="device/samsung/crownlte" remote="github" name="LineageOS/android_device_samsung_crownlte" revision="lineage-20" />
+  <project path="device/samsung/exynos9810-common" remote="github" name="LineageOS/android_device_samsung_exynos9810-common" revision="lineage-20" />
+  <project path="device/samsung_slsi/sepolicy" remote="github" name="LineageOS/android_device_samsung_slsi_sepolicy" revision="lineage-20" />
+  <project path="hardware/samsung" remote="github" name="LineageOS/android_hardware_samsung" revision="lineage-20" />
+  <project path="kernel/samsung/exynos9810" remote="github" name="LineageOS/android_kernel_samsung_exynos9810" revision="lineage-20" />
+  <!-- proprietary vendor blobs -->
+  <remote name="muppets" fetch="https://github.com/TheMuppets"/>
+  <project path="vendor/samsung/crownlte" remote="muppets" name="proprietary_vendor_samsung_crownlte" revision="lineage-20" />
+  <project path="vendor/samsung/exynos9810-common" remote="muppets" name="proprietary_vendor_samsung_exynos9810-common" revision="lineage-20" />
+</manifest>

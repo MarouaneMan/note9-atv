@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!--
+    TV box: hide the software AV1 decoder (com.android.media.swcodec) so apps like
+    YouTube fall back to the Exynos hardware VP9/AVC decoders instead of decoding
+    AV1 on the CPU (measured ~130 % CPU for 1080p25). Parsed after the APEX list
+    by Codec2InfoBuilder, so update="true" changes the existing entry.
+-->
+<MediaCodecs>
+    <Decoders>
+        <MediaCodec name="c2.android.av1.decoder" update="true" enabled="false" />
+    </Decoders>
+</MediaCodecs>

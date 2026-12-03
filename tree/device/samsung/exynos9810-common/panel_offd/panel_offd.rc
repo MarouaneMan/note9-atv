@@ -1,0 +1,12 @@
+on boot
+    # Primary display (fb0 = internal panel) blank node, written by panel_offd.
+    chown system system /sys/class/graphics/fb0/blank
+    chmod 0664 /sys/class/graphics/fb0/blank
+    # DP driver test hook: DP sink sleep/wake (monitor standby), written by panel_offd.
+    chown system system /sys/class/dp_sec/dp_test
+    chmod 0664 /sys/class/dp_sec/dp_test
+
+service vendor.panel_offd /vendor/bin/panel_offd
+    class main
+    user system
+    group system

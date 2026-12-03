@@ -1,0 +1,8 @@
+cc_binary {
+    name: "remote_keyd",
+    vendor: true,
+    srcs: ["remote_keyd.c"],
+    shared_libs: ["liblog"],
+    cflags: ["-Wall", "-Werror"],
+    init_rc: ["remote_keyd.rc"],
+}

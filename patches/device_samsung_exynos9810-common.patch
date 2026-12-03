@@ -1,0 +1,161 @@
+diff --git a/common.mk b/common.mk
+index d224705..af71d86 100644
+--- a/common.mk
++++ b/common.mk
+@@ -51,7 +51,8 @@ PRODUCT_COPY_FILES += \
+     frameworks/av/services/audiopolicy/enginedefault/config/example/phone/audio_policy_engine_stream_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_engine_stream_volumes.xml \
+     $(COMMON_PATH)/configs/audio/audio_effects.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_effects.xml \
+     $(COMMON_PATH)/configs/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml \
+-    $(COMMON_PATH)/configs/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml
++    $(COMMON_PATH)/configs/audio/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml \
++    $(COMMON_PATH)/configs/audio/usb_hdmi_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_hdmi_audio_policy_configuration.xml
+ 
+ TARGET_EXCLUDES_AUDIOFX := true
+ 
+@@ -129,6 +130,8 @@ PRODUCT_COPY_FILES += \
+     $(COMMON_PATH)/configs/init/fstab.samsungexynos9810:$(TARGET_COPY_OUT_RAMDISK)/fstab.samsungexynos9810 \
+     $(COMMON_PATH)/configs/init/fstab.samsungexynos9810:$(TARGET_COPY_OUT_VENDOR)/etc/fstab.samsungexynos9810 \
+     $(COMMON_PATH)/configs/init/init.homekey.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.homekey.rc \
++    $(COMMON_PATH)/configs/init/init.keymaster-override.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.keymaster-override.rc \
++    $(COMMON_PATH)/configs/display_settings.xml:$(TARGET_COPY_OUT_VENDOR)/etc/display_settings.xml \
+     $(COMMON_PATH)/configs/init/init.recovery.samsungexynos9810.rc:$(TARGET_COPY_OUT_RECOVERY)/root/init.recovery.samsungexynos9810.rc \
+     $(COMMON_PATH)/configs/init/init.samsungexynos9810.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.samsungexynos9810.rc \
+     $(COMMON_PATH)/configs/init/init.samsungexynos9810.usb.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/init.samsungexynos9810.usb.rc \
+@@ -140,6 +143,7 @@ PRODUCT_COPY_FILES += \
+ PRODUCT_COPY_FILES += \
+     $(COMMON_PATH)/configs/idc/sec_e-pen.idc:$(TARGET_COPY_OUT_VENDOR)/usr/idc/sec_e-pen.idc \
+     $(COMMON_PATH)/configs/keylayout/gpio_keys.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/gpio_keys.kl \
++    $(COMMON_PATH)/remote_keyd/Smart_Control_2016_Keys.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/Smart_Control_2016_Keys.kl \
+     $(COMMON_PATH)/configs/keylayout/uinput-sec-fp.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/uinput-sec-fp.kl
+ 
+ # Keymaster
+@@ -167,7 +171,8 @@ PRODUCT_PACKAGES += \
+ PRODUCT_COPY_FILES += \
+     frameworks/av/media/libstagefright/data/media_codecs_google_audio.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_audio.xml \
+     frameworks/av/media/libstagefright/data/media_codecs_google_telephony.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_telephony.xml \
+-    frameworks/av/media/libstagefright/data/media_codecs_google_video.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_video.xml
++    frameworks/av/media/libstagefright/data/media_codecs_google_video.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_google_video.xml \
++    $(COMMON_PATH)/configs/media_codecs_c2.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_c2.xml
+ 
+ # Memtrack
+ PRODUCT_PACKAGES += \
+@@ -331,3 +336,11 @@ PRODUCT_PACKAGES += \
+ PRODUCT_COPY_FILES += \
+     $(COMMON_PATH)/configs/wifi/wpa_supplicant.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant.conf \
+     $(COMMON_PATH)/configs/wifi/wpa_supplicant_overlay.conf:$(TARGET_COPY_OUT_VENDOR)/etc/wifi/wpa_supplicant_overlay.conf
++
++# Samsung Smart Control 2016 remote
++PRODUCT_PACKAGES += \
++    remote_keyd
++
++# TV box: internal panel off while DP/HDMI is connected
++PRODUCT_PACKAGES += \
++    panel_offd
+diff --git a/configs/audio/audio_policy_configuration.xml b/configs/audio/audio_policy_configuration.xml
+index 4a65a65..2d58466 100644
+--- a/configs/audio/audio_policy_configuration.xml
++++ b/configs/audio/audio_policy_configuration.xml
+@@ -124,8 +124,8 @@
+         <!-- Bluetooth Audio HAL -->
+         <xi:include href="bluetooth_audio_policy_configuration_7_0.xml"/>
+ 
+-        <!-- Usb Audio HAL -->
+-        <xi:include href="usb_audio_policy_configuration.xml"/>
++        <!-- Usb Audio HAL (+ HDMI out on card 0 device 15, TV box) -->
++        <xi:include href="usb_hdmi_audio_policy_configuration.xml"/>
+ 
+         <!-- Remote Submix Audio HAL -->
+         <xi:include href="r_submix_audio_policy_configuration.xml"/>
+diff --git a/configs/init/init.samsungexynos9810.rc b/configs/init/init.samsungexynos9810.rc
+index 87764c2..3a97249 100644
+--- a/configs/init/init.samsungexynos9810.rc
++++ b/configs/init/init.samsungexynos9810.rc
+@@ -523,6 +523,9 @@ on post-fs-data
+     chown clat clat /sys/kernel/clat/xlat_v4_addrs
+   
+ on boot
++# DisplayPort: force 1920x1080p60 (index 17)
++    write /sys/class/dp_sec/forced_resolution 17
++
+ # SSWAP
+     write /proc/sys/vm/swappiness 160
+ 
+diff --git a/configs/init/ueventd.rc b/configs/init/ueventd.rc
+index 7184866..cb06f47 100644
+--- a/configs/init/ueventd.rc
++++ b/configs/init/ueventd.rc
+@@ -227,3 +227,6 @@
+ /dev/bbd_sio              0660   system     system
+ /dev/bbd_patch            0660   system     system
+ /dev/ttyBCM*              0660   system     system
++
++# TV box: BT HID raw nodes (Smart Control 2016 remote), read by remote_keyd (user system)
++/dev/hidraw*              0660   system     input
+diff --git a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml b/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+index ba79867..43f8ba5 100644
+--- a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
++++ b/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
+@@ -18,4 +18,9 @@
+ -->
+ <resources>
+     <bool name="def_screen_brightness_automatic_mode">true</bool>
++
++    <!-- TV box: landscape out of the box (portrait panel, landscape TV). Applied on first boot after a format.
++         Same as `settings put system accelerometer_rotation 0` + `user_rotation 1` (1 = ROTATION_90). -->
++    <bool name="def_accelerometer_rotation">false</bool>
++    <integer name="def_user_rotation">1</integer>
+ </resources>
+diff --git a/sepolicy/vendor/file_contexts b/sepolicy/vendor/file_contexts
+index 43dce85..0199b5e 100644
+--- a/sepolicy/vendor/file_contexts
++++ b/sepolicy/vendor/file_contexts
+@@ -51,3 +51,8 @@
+ /(vendor|system/vendor)/bin/vendor\.samsung\.hardware\.security\.widevine\.keyprovisioning@[0-9].[0-9]-service     u:object_r:hal_drm_widevine_exec:s0
+ 
+ /(vendor|system/vendor)/lib(64)?/libRSDriverArm\.so                                                                u:object_r:same_process_hal_file:s0
++/vendor/bin/remote_keyd                                     u:object_r:remote_keyd_exec:s0
++/dev/hidraw[0-9]+                                           u:object_r:remote_hidraw_device:s0
++/vendor/bin/panel_offd                                      u:object_r:panel_offd_exec:s0
++/sys/devices/platform/[^/]+/graphics/fb0/blank              u:object_r:sysfs_panel_blank:s0
++/sys/devices/platform/.*/extcon/extcon[0-9]+/state          u:object_r:sysfs_extcon_state:s0
+diff --git a/sepolicy/vendor/genfs_contexts b/sepolicy/vendor/genfs_contexts
+index 87e11d1..1c81f5e 100644
+--- a/sepolicy/vendor/genfs_contexts
++++ b/sepolicy/vendor/genfs_contexts
+@@ -51,3 +51,6 @@ genfscon sysfs /kernel/gpu/gpu_min_clock
+ 
+ # firmware
+ genfscon sysfs /firmware/devicetree/base/model_info-system_rev                                                            u:object_r:sysfs_modelinfo:s0
++
++# DP driver test hook, written by panel_offd (DP sink sleep/wake = monitor standby)
++genfscon sysfs /class/dp_sec/dp_test                                                                                       u:object_r:sysfs_dp_test:s0
+diff --git a/sepolicy/vendor/hal_drm_widevine.te b/sepolicy/vendor/hal_drm_widevine.te
+index e4aa150..1f9a7b4 100644
+--- a/sepolicy/vendor/hal_drm_widevine.te
++++ b/sepolicy/vendor/hal_drm_widevine.te
+@@ -5,3 +5,5 @@ allow hal_drm_widevine mediadrm_vendor_data_file:file create_file_perms;
+ allow hal_drm_widevine secmem_device:chr_file rw_file_perms;
+ 
+ allow hal_drm_widevine mediacodec:fd use;
++
++# Widevine keybox (/efs/wv.keys) for L1
+diff --git a/system.prop b/system.prop
+index b0a4f47..4ffdbdf 100644
+--- a/system.prop
++++ b/system.prop
+@@ -15,3 +15,15 @@ ro.charger.enable_suspend=true
+ 
+ ### WIFI Direct
+ wifi.direct.interface=p2p-dev-wlan0
++
++### TV box: HDMI audio = Samsung DP "DP Audio" PCM (card 0 device 15), opened by the USB audio HAL.
++### Read by WiredAccessoryManager; must match the "HDMI Out" devicePort address in
++### configs/audio/usb_hdmi_audio_policy_configuration.xml.
++ro.config.hdmi_audio_address=card=0;device=15
++
++### TV box: Smart Control 2016 (BLE) only accepts the exact address it paired with and does not resolve
++### private (RPA) addresses -> after reboot / BT restart it ignored the phone (0x3e loop). Use the public address.
++bluetooth.core.gap.le.privacy.enabled=false
++
++# TV box: network adb on port 5555 from boot (no USB: the port is used by HDMI)
++persist.adb.tcp.port=5555

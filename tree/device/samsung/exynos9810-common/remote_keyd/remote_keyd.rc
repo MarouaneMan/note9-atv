@@ -1,0 +1,4 @@
+service vendor.remote_keyd /vendor/bin/remote_keyd
+    class main
+    user system
+    group input uhid
