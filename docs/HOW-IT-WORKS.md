@@ -30,6 +30,13 @@ TV. Left alone, the phone picks a resolution on its own, which wasn't always a g
 
 **Fix.** At boot the output is set to 1920x1080 at 60 Hz, through a setting in Samsung's DisplayPort driver.
 
+**Problem 2.** DisplayPort over USB-C can use up to 4 data lanes. With a plain USB-C → DP cable that had one bad
+lane, there was no picture at all and the phone screen stayed on: the driver kept failing to set up the link and
+never tried with fewer lanes.
+
+**Fix.** At boot the driver is also told to use 2 lanes at 2.7 Gb/s each. That's enough for 1080p60, which is
+what a USB hub with video gives anyway. The catch: no 4K60, even with a good cable.
+
 File: `configs/init/init.samsungexynos9810.rc`.
 
 ---
