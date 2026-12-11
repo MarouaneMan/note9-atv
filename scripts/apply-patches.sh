@@ -6,7 +6,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")/.." && pwd)
 src=${1:-/src}
-for repo in device/samsung/crownlte device/samsung/exynos9810-common frameworks/base; do
+for repo in device/samsung/crownlte device/samsung/exynos9810-common frameworks/base kernel/samsung/exynos9810; do
   n=${repo//\//_}
   base=$(cat "$here/patches/$n.base-commit")
   head=$(git -C "$src/$repo" rev-parse HEAD)

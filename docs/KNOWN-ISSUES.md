@@ -10,3 +10,15 @@ On this custom build the apps fall back to **Widevine L3**:
   lower quality. Setting Prime's streaming quality to SD avoids the error.
 
 This can't be fixed inside a custom build. YouTube is not affected.
+
+## VLC: no seek bar, OK only pauses
+
+VLC sees the TV as a second screen: it plays the video there and keeps its controls on the phone screen (off, in the
+case). The remote works, you just can't see the controls. Fix: in VLC, turn on **Clone mode** (Settings → Video), or
+over adb as root:
+
+```
+adb shell am force-stop org.videolan.vlc
+adb shell sed -i 's|</map>|<boolean name="enable_clone_mode" value="true" />\n</map>|' \
+  /data/data/org.videolan.vlc/shared_prefs/org.videolan.vlc_preferences.xml
+```

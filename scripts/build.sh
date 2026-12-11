@@ -6,6 +6,7 @@ set -euo pipefail
 cd "${SRC:-/src}"
 export USE_CCACHE=1 CCACHE_EXEC=/usr/bin/ccache
 ccache -M 50G >/dev/null || true
+set +u # envsetup.sh and breakfast use unset variables
 source build/envsetup.sh
 breakfast crownlte
 mka bacon -j"${JOBS:-4}"

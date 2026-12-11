@@ -67,7 +67,7 @@ index 4a65a65..2d58466 100644
          <!-- Remote Submix Audio HAL -->
          <xi:include href="r_submix_audio_policy_configuration.xml"/>
 diff --git a/configs/init/init.samsungexynos9810.rc b/configs/init/init.samsungexynos9810.rc
-index 87764c2..3a97249 100644
+index 87764c2..ca436a4 100644
 --- a/configs/init/init.samsungexynos9810.rc
 +++ b/configs/init/init.samsungexynos9810.rc
 @@ -523,6 +523,12 @@ on post-fs-data
@@ -94,6 +94,19 @@ index 7184866..cb06f47 100644
 +
 +# TV box: BT HID raw nodes (Smart Control 2016 remote), read by remote_keyd (user system)
 +/dev/hidraw*              0660   system     input
+diff --git a/overlay/frameworks/base/core/res/res/values/config.xml b/overlay/frameworks/base/core/res/res/values/config.xml
+index 2e646b1..4c8c121 100644
+--- a/overlay/frameworks/base/core/res/res/values/config.xml
++++ b/overlay/frameworks/base/core/res/res/values/config.xml
+@@ -982,4 +982,8 @@
+          tts, etc. dialogs. -->
+     <string name="config_appsNotReportingCrashes">com.google.android.tts</string>
+ 
++    <!-- TV box: the phone lies screen down in its case. Don't turn the screen off
++         when the phone is face down (it slept ~10 s after every wake). -->
++    <bool name="config_flipToScreenOffEnabled">false</bool>
++
+ </resources>
 diff --git a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml b/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml
 index ba79867..43f8ba5 100644
 --- a/overlay/frameworks/base/packages/SettingsProvider/res/values/defaults.xml

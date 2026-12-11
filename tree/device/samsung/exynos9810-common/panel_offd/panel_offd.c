@@ -119,9 +119,13 @@ static void update(const char *why) {
     int on = screen_on();
     ALOGD("%s: dp=%d screen_on=%d", why, dp, on);
 
-    if (!dp || !prev_dp) sink_asleep = 0; /* unplugged, or fresh plug = D0 */
-    if (dp && on && sink_asleep) {
+    if (dp && !prev_dp && !on) sink_asleep = 0; /* plugged in while asleep: new sink is D0 */
+    /* Wake even if dp=0: a DP monitor drops HPD when it goes to standby, and the
+     * kernel holds its replug until this wake (2,1). If the cable was really
+     * unplugged, 2,1 does nothing. */
+    if (on && sink_asleep) {
         sink_power(1); /* wake: before the panel handling below */
+        dp = dp_connected(); /* the held plug may have just happened */
     } else if (dp && !on && !sink_asleep) {
         sink_power(0); /* sleep, or TV plugged in while asleep */
     }

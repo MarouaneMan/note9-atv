@@ -1,0 +1,107 @@
+diff --git a/drivers/video/fbdev/exynos/dpu_9810/displayport_drv.c b/drivers/video/fbdev/exynos/dpu_9810/displayport_drv.c
+index 333174ce7..699f1b5fd 100755
+--- a/drivers/video/fbdev/exynos/dpu_9810/displayport_drv.c
++++ b/drivers/video/fbdev/exynos/dpu_9810/displayport_drv.c
+@@ -2683,10 +2683,66 @@ bool is_displayport_not_running(void)
+ 		return true;
+ }
+ 
++/*
++ * Box asleep (panel_offd sent SET_POWER D3 through pm_test(0)).
++ * Some DP monitors (ASUS PB287Q) drop HPD when they go to standby, then raise it
++ * again. Answering that HPD with a plug (link training + video) wakes the monitor,
++ * and the box sends D3 again: a loop. While asleep, an HPD high is only noted and
++ * the plug is done at wake (pm_test(1)).
++ */
++static DEFINE_MUTEX(dp_sleep_lock);
++static bool dp_sleeping;
++static bool dp_plug_deferred;
++
++/* true: event taken while asleep, don't handle it now */
++static bool displayport_sleep_hold_hpd(struct displayport_device *displayport)
++{
++	bool hold;
++
++	mutex_lock(&dp_sleep_lock);
++	hold = dp_sleeping;
++	if (hold && !displayport->hpd_current_state) {
++		dp_plug_deferred = true;
++		displayport_info("asleep: HPD high noted, plug at wake\n");
++	} else if (hold) {
++		displayport_info("asleep: HPD irq ignored\n");
++	}
++	mutex_unlock(&dp_sleep_lock);
++	return hold;
++}
++
++static void displayport_sleep_clear(void)
++{
++	mutex_lock(&dp_sleep_lock);
++	dp_sleeping = false;
++	dp_plug_deferred = false;
++	mutex_unlock(&dp_sleep_lock);
++}
++
+ void displayport_pm_test(int pwr)
+ {
+ 	u8 val[2] = {SET_POWER_NORMAL, SET_POWER_DOWN};
+ 	u8 val1 = 0;
++	bool was_sleeping = false, deferred = false;
++	struct displayport_device *displayport = get_displayport_drvdata();
++
++	if (pwr) {
++		mutex_lock(&dp_sleep_lock);
++		was_sleeping = dp_sleeping;
++		deferred = dp_plug_deferred;
++		dp_sleeping = false;
++		dp_plug_deferred = false;
++		mutex_unlock(&dp_sleep_lock);
++
++		if (deferred && !displayport_get_hpd_state()) {
++			displayport_info("wake: plug deferred while asleep\n");
++			displayport->ccic_hpd = true;
++			dp_logger_set_max_count(300);
++			if (displayport->ccic_link_conf)
++				displayport_hpd_changed(1);
++			return;
++		}
++	}
+ 
+ 	if (!displayport_get_hpd_state())
+ 		return;
+@@ -2695,8 +2751,17 @@ void displayport_pm_test(int pwr)
+ 	if (pwr) {
+ 		displayport_reg_dpcd_write(DPCD_ADD_SET_POWER, 1, &val[0]);
+ 		displayport_link_training();
+-	} else
++		if (was_sleeping)
++			displayport_reg_start();
++	} else {
+ 		displayport_reg_dpcd_write(DPCD_ADD_SET_POWER, 1, &val[1]);
++		/* a running (black) stream keeps the monitor awake */
++		displayport_reg_stop();
++		mutex_lock(&dp_sleep_lock);
++		dp_sleeping = true;
++		dp_plug_deferred = false;
++		mutex_unlock(&dp_sleep_lock);
++	}
+ 
+ 	displayport_reg_dpcd_read(DPCD_ADD_SET_POWER, 1, &val1);
+ 	displayport_info("set power state for DPCD_ADD_SET_POWER(%d)", val1);
+@@ -2957,6 +3022,7 @@ static int usb_typec_displayport_notification(struct notifier_block *nb,
+ 			displayport->dex_state = DEX_OFF;
+ 			displayport->dex_ver[0] = 0;
+ 			displayport->dex_ver[1] = 0;
++			displayport_sleep_clear();
+ 			displayport_hpd_changed(0);
+ 			displayport_aux_onoff(displayport, 0);
+ #ifdef CONFIG_SEC_DISPLAYPORT_BIGDATA
+@@ -3037,6 +3103,8 @@ static int usb_typec_displayport_notification(struct notifier_block *nb,
+ 			displayport_hpd_changed(0);
+ 			break;
+ 		case CCIC_NOTIFY_HIGH:
++			if (displayport_sleep_hold_hpd(displayport))
++				break;
+ 			if (displayport->hpd_current_state &&
+ 					usb_typec_info.sub2 == CCIC_NOTIFY_IRQ) {
+ 				queue_delayed_work(displayport->dp_wq, &displayport->hpd_irq_work, 0);

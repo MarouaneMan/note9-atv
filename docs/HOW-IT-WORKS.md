@@ -76,6 +76,18 @@ wake without unplugging the cable. The sleep message doesn't have that problem.)
 
 Same files as above.
 
+**DisplayPort monitors (kernel patch).** With a plain USB-C → DisplayPort cable, the sleep message alone wasn't
+enough. The phone kept sending a black picture after it, so the monitor stayed on with a black screen. Once the
+picture stops, the monitor goes to standby, but first it unplugs and replugs itself once ("HPD" signal). The stock
+driver treats that as a new monitor: it turns the link back on and wakes the monitor, the box sends the sleep message
+again, and it loops. The patch in the DisplayPort driver (`displayport_drv.c`):
+
+- box goes to sleep → sleep message, then stop the picture,
+- while asleep → if the monitor replugs itself, only note it,
+- box wakes up → if it replugged, do the normal plug now; if not, wake it as before and restart the picture.
+
+File: `patches/kernel_samsung_exynos9810.patch`.
+
 ---
 
 ## Sound on the TV
